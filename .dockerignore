@@ -1,0 +1,20 @@
+# Secrets and runtime state must never enter an image.
+.env
+.env.*
+**/.env
+**/.env.*
+data/*
+!data/seed
+
+.git
+.github
+.venv
+**/__pycache__
+**/node_modules
+**/.next
+frontend
+tests
+eval
+docs
+output
+anti-slop
