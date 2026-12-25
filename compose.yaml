@@ -1,0 +1,37 @@
+# Runs Wali as two containers. Needs a .env file: see docs/docker.md.
+name: wali
+
+services:
+  web:
+    build: ./frontend
+    image: wali-web:latest
+    restart: unless-stopped
+    environment:
+      WALI_API_ORIGIN: http://api:8000
+    # Only this computer can open the page. The app has no login: do not change this to 0.0.0.0.
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  api:
+    build: .
+    image: wali-api:latest
+    restart: unless-stopped
+    # The name "api" is both the address it listens on and the only extra Host it accepts. There
+    # is no "ports" entry: only the web container can reach it.
+    command: ["python", "-m", "wali.interfaces.web", "--host", "api", "--port", "8000"]
+    env_file: .env
+    environment:
+      WALI_DB_PATH: /state/wali.db
+      WALI_GUARD_DB_PATH: /state/guard.db
+      WALI_AUDIT_LOG_PATH: /state/audit.jsonl
+      WALI_SEED_DIR: /app/data/seed
+    volumes:
+      - wali-state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://api:8000/api/info', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+
+volumes:
+  wali-state:
